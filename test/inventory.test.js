@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { loadInventory, validateInventory } from '../src/inventory.js';
+import { loadInventory, resolveInventoryPath, validateInventory } from '../src/inventory.js';
 
 describe('inventory', () => {
   it('loads and validates a valid inventory file', async () => {
@@ -25,7 +25,7 @@ describe('inventory', () => {
         ],
       };
       await writeFile(file, JSON.stringify(data), 'utf8');
-      const loaded = await loadInventory(file);
+      const loaded = await loadInventory(file, dir);
       assert.deepEqual(loaded, data);
     } finally {
       await rm(dir, { recursive: true, force: true });
@@ -65,5 +65,10 @@ describe('inventory', () => {
         }),
       /stopBoundDays must be a number or null/
     );
+  });
+  it('rejects traversal outside workspace', () => {
+    assert.throws(() => resolveInventoryPath('../secret.json', '/tmp/ws'), /outside the workspace/);
+    assert.throws(() => resolveInventoryPath('notes.txt', '/tmp/ws'), /\.json/);
+    assert.equal(resolveInventoryPath('sample/inventory.json', '/tmp/ws'), '/tmp/ws/sample/inventory.json');
   });
 });

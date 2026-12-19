@@ -1,7 +1,20 @@
 import { readFile } from 'node:fs/promises';
+import { resolve, sep } from 'node:path';
 
-export async function loadInventory(path) {
-  const raw = await readFile(path, 'utf8');
+export function resolveInventoryPath(path, baseDir = process.cwd()) {
+  const base = resolve(baseDir);
+  const target = resolve(base, path);
+  if (target !== base && !target.startsWith(base + sep)) {
+    throw new Error('Invalid inventory path: outside the workspace');
+  }
+  if (!target.endsWith('.json')) {
+    throw new Error('Invalid inventory path: expected a .json file');
+  }
+  return target;
+}
+
+export async function loadInventory(path, baseDir = process.cwd()) {
+  const raw = await readFile(resolveInventoryPath(path, baseDir), 'utf8');
   const data = JSON.parse(raw);
   return validateInventory(data);
 }
