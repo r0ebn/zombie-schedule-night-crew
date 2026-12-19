@@ -1,0 +1,39 @@
+# Zombie Schedule Night Crew
+
+You sleep. The crew finds the schedule that should be dead, hands the repair to Tirion, and merges only when SonarQube passes. Your morning report contains only the decisions a human still owes.
+
+## The problem
+
+Competitions end, campaigns finish, owners leave. Their schedules keep running: burning quota, writing state nobody reads, and hiding the one failure that matters. A zombie schedule is enabled work whose reason to exist has already ended.
+
+## The crew
+
+- **Watcher** checks the schedule inventory every cycle: past end date but still enabled, missing owner, missing stop bound, stale heartbeat. Every finding carries evidence, risk, and an idempotency key.
+- **Triager** separates safe auto-repair from human decisions. Disabling a zombie and adding a stop bound are safe. Deleting work or guessing an owner is not.
+- **Fixer** hands every code change to Tirion as a repair worker on a branch. Nothing merges until tests pass and the SonarQube quality gate is green.
+- **Reporter** writes an honest morning report: fixed, held, failed, and skipped with reasons, model cost, links, and a summary hash that matches the run log.
+
+Omega runs the crew with checkpointed handovers, so a pulled plug mid-repair resumes from the last saved step without repeating finished work or opening a duplicate pull request.
+
+## Run it
+
+```bash
+npm test
+npm start
+```
+
+## Sample data, honestly disclosed
+
+`sample/inventory.json` contains planted deviations used as open test data: one zombie competition schedule past its end date, one schedule without an owner, one without a stop bound, one with a stale heartbeat, and one healthy schedule. They are fixtures, not production data. No production schedules, tokens, or personal data are in this repo.
+
+## Evidence status
+
+The six hour unattended run log will live in `runs/` with hash-chained entries. Until that log exists, no long-run claim is made here.
+
+## Tools
+
+Tirion is the main build tool and the repair worker. Omega is the agent runtime. SonarQube Cloud gates every merge. Other AI tools used: Muse for orchestration and documentation.
+
+## License
+
+MIT

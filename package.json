@@ -1,0 +1,10 @@
+{
+  "name": "zombie-schedule-night-crew",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "start": "node src/crew.js --once",
+    "coverage": "mkdir -p coverage && node --experimental-test-coverage --test --test-reporter=lcov --test-reporter-destination=coverage/lcov.info"
+  }
+}
