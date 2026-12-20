@@ -1,3 +1,6 @@
 node_modules
 coverage
 .env
+runs/state.json
+runs/run.log
+coverage/
