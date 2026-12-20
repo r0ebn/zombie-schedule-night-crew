@@ -4,3 +4,6 @@ coverage
 runs/state.json
 runs/run.log
 coverage/
+runs/omega-state.json
+runs/omega.log
+.omega/
