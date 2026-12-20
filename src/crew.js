@@ -121,6 +121,10 @@ export async function runOnce(inventoryPath = "sample/inventory.json", now = new
 }
 
 if (process.argv[1]?.endsWith("crew.js")) {
-  const report = await runOnce(process.argv[3] ?? "sample/inventory.json");
+  const arg = process.argv[3] ?? "sample/inventory.json";
+  if (!/^sample\/[A-Za-z0-9._-]+\.json$/.test(arg)) {
+    throw new Error("Inventory path must be a .json file under sample/");
+  }
+  const report = await runOnce(arg);
   console.log(report.markdown);
 }
