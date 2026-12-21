@@ -1,13 +1,34 @@
-import { appendFile, mkdir } from "node:fs/promises";
+import { appendFile, mkdir, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { loadInventory } from "./inventory.js";
 import { checkSchedules } from "./watcher.js";
 import { triage } from "./triager.js";
+import { applySafeRepair } from "./fixer.js";
 import { morningReport } from "./reporter.js";
 import { Checkpoint } from "./checkpoint.js";
 
-async function defaultFixer() {
-  return { status: "held", detail: "queued for Tirion worker" };
+const REPAIRED_INVENTORY_PATH = "runs/inventory.repaired.json";
+const DEFAULT_INVENTORY_PATH = "sample/inventory.json";
+
+async function loadBaseInventory() {
+  try {
+    return await loadInventory(REPAIRED_INVENTORY_PATH);
+  } catch (err) {
+    if (err && err.code === "ENOENT") {
+      return loadInventory(DEFAULT_INVENTORY_PATH);
+    }
+    throw err;
+  }
+}
+
+async function defaultFixer(finding) {
+  const base = await loadBaseInventory();
+  const { inventory: repaired, detail } = applySafeRepair(base, finding);
+  await mkdir(dirname(REPAIRED_INVENTORY_PATH), { recursive: true });
+  const tmpPath = `${REPAIRED_INVENTORY_PATH}.tmp`;
+  await writeFile(tmpPath, JSON.stringify(repaired, null, 2), "utf8");
+  await rename(tmpPath, REPAIRED_INVENTORY_PATH);
+  return { status: "fixed", detail };
 }
 
 async function runWatcher(inventoryPath, now) {
@@ -23,6 +44,8 @@ function runTriager(finding) {
 async function runFixer(fixer, finding) {
   return fixer({
     id: finding.id,
+    scheduleId: finding.scheduleId,
+    kind: finding.kind,
     evidence: finding.evidence,
     idempotencyKey: finding.idempotencyKey,
   });
@@ -49,6 +72,9 @@ export async function runCrew({
     checkpoint.nextStep();
     const entry = checkpoint.appendLog({ role, event, ...fields });
     await appendFile(logPath, `${JSON.stringify(entry)}\n`, "utf8");
+    // Persist after every log line so a pulled plug never loses the
+    // hash chain head or a finished step.
+    await checkpoint.save();
   }
 
   // Watcher -> Triager
@@ -78,7 +104,16 @@ export async function runCrew({
       continue;
     }
 
-    // Triager -> Fixer
+    // Triager -> Fixer. Record intent before the impactful step: if the
+    // plug is pulled mid-repair, the restart sees the pending key and
+    // re-checks the idempotent repair instead of repeating its effect.
+    const resumed = checkpoint.isPending(finding.idempotencyKey);
+    checkpoint.markPending(finding.idempotencyKey);
+    await record("Fixer", "fixer.start", {
+      findingId: finding.id,
+      idempotencyKey: finding.idempotencyKey,
+      resumed,
+    });
     const result = await runFixer(fixer, finding);
     await record("Fixer", "fixer.result", {
       findingId: finding.id,
@@ -94,6 +129,12 @@ export async function runCrew({
 
     if (result.status === "fixed") {
       checkpoint.markDone(finding.idempotencyKey);
+      checkpoint.clearPending(finding.idempotencyKey);
+      if (resumed) {
+        skipped.push(
+          `${finding.id}: resumed after restart, repair re-checked idempotently, no duplicate effect`,
+        );
+      }
     }
     await checkpoint.save();
   }

@@ -70,7 +70,7 @@ function runOmegaCycle(omegaBin, cycle) {
     child.stderr.on("data", (d) => { err += d; });
     child.on("error", (e) => resolve({ cycle, exitCode: -1, error: String(e) }));
     child.on("close", (code) => {
-      const match = out.match(/"summaryHash":\s*"([a-f0-9]{64})"/);
+      const match = out.match(/summaryHash\\?":\\?"([a-f0-9]{64})/);
       resolve({
         cycle,
         exitCode: code,
@@ -84,6 +84,8 @@ function runOmegaCycle(omegaBin, cycle) {
 if (process.argv[1]?.endsWith("omega-runner.js")) {
   const cycles = Number(process.env.CREW_CYCLES ?? 1);
   const intervalMs = Number(process.env.CREW_INTERVAL_MS ?? 0);
-  const { finalHash } = await runOmegaCrew({ cycles, intervalMs });
+  const statePath = process.env.OMEGA_STATE ?? "runs/omega-state.json";
+  const logPath = process.env.OMEGA_LOG ?? "runs/omega.log";
+  const { finalHash } = await runOmegaCrew({ cycles, intervalMs, statePath, logPath });
   console.log(`Omega crew run done. Final log hash: ${finalHash}`);
 }

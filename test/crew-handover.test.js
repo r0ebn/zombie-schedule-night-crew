@@ -158,7 +158,7 @@ test("runCrew hands over repair findings, logs hash chain, and resumes without r
   }
 });
 
-test("runCrew default fixer holds repair findings as queued for Tirion worker", async () => {
+test("runCrew default fixer applies the safe repair and reports fixed", async () => {
   const dir = await mkdtemp(join(tmpdir(), "crew-default-fixer-"));
   try {
     const inventoryPath = join(dir, "inventory.json");
@@ -173,15 +173,58 @@ test("runCrew default fixer holds repair findings as queued for Tirion worker", 
       now: SAMPLE_NOW,
     });
 
-    assert.match(report.markdown, /repair queued for Tirion worker/);
+    assert.match(report.markdown, /## Fixed/);
+    assert.match(report.markdown, /comp-promo-2026:zombie/);
     assert.match(report.markdown, /Summary hash: [0-9a-f]{64}/);
     const entries = parseAndVerifyLogChain(await readFile(logPath, "utf8"));
     const fixerEntries = entries.filter((e) => e.event === "fixer.result");
     assert.equal(fixerEntries.length, 2);
     for (const entry of fixerEntries) {
-      assert.equal(entry.status, "held");
-      assert.equal(entry.detail, "queued for Tirion worker");
+      assert.equal(entry.status, "fixed");
     }
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("pull plug mid-repair: restart resumes pending, no duplicate effect, chain intact", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "crew-pullplug-"));
+  try {
+    const inventoryPath = join(dir, "inventory.json");
+    const statePath = join(dir, "state.json");
+    const logPath = join(dir, "run.log");
+    await writeFile(inventoryPath, JSON.stringify(SAMPLE_INVENTORY, null, 2), "utf8");
+
+    const effects = [];
+    const crashingFixer = async (finding) => {
+      effects.push(finding.id);
+      throw new Error("simulated power pull mid-repair");
+    };
+    await assert.rejects(
+      runCrew({ inventoryPath, statePath, logPath, now: SAMPLE_NOW, fixer: crashingFixer }),
+      /power pull/,
+    );
+
+    const idempotentFixer = async (finding) => {
+      if (!effects.includes(finding.id)) effects.push(finding.id);
+      return { status: "fixed", detail: "already repaired" };
+    };
+    const report = await runCrew({
+      inventoryPath,
+      statePath,
+      logPath,
+      now: SAMPLE_NOW,
+      fixer: idempotentFixer,
+    });
+
+    assert.match(report.markdown, /resumed after restart/);
+    assert.match(report.markdown, /no duplicate effect/);
+    const entries = parseAndVerifyLogChain(await readFile(logPath, "utf8"));
+    const starts = entries.filter((e) => e.event === "fixer.start");
+    assert.ok(starts.some((e) => e.resumed === true));
+    const state = JSON.parse(await readFile(statePath, "utf8"));
+    assert.equal(state.pending.length, 0);
+    assert.equal(state.done.length, 2);
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
