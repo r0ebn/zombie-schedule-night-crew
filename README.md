@@ -28,7 +28,7 @@ npm start
 
 ## Evidence status
 
-The six hour unattended run log will live in `runs/` with hash-chained entries. Until that log exists, no long-run claim is made here.
+Repair loop proven 21 Dec 2026: Tirion wrote the safe fixer on a branch, 29 tests passed, the SonarQube quality gate on pull request #1 was green, then it merged. Pull-plug rehearsal the same day killed the crew mid-repair; the restart resumed from the pending checkpoint with no duplicate effect and an intact hash chain. Detail in `runs/repair-loop-2026-12-21.md`. The six hour unattended run log will live in `runs/` with hash-chained entries. Until that log exists, no long-run claim is made here.
 
 ## Tools
 
