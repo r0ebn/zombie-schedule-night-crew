@@ -13,7 +13,7 @@ describe('checkpoint', () => {
       const file = join(dir, 'state.json');
       const cp = new Checkpoint(file);
       const initial = await cp.load();
-      assert.deepEqual(initial, { step: 0, done: [], lastHash: 'genesis' });
+      assert.deepEqual(initial, { step: 0, done: [], pending: [], lastHash: 'genesis' });
 
       assert.equal(cp.isDone('task-1'), false);
       cp.markDone('task-1');

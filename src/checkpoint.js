@@ -7,6 +7,7 @@ export class Checkpoint {
     this.state = {
       step: 0,
       done: [],
+      pending: [],
       lastHash: 'genesis',
     };
   }
@@ -18,6 +19,7 @@ export class Checkpoint {
       this.state = {
         step: typeof data.step === 'number' ? data.step : 0,
         done: Array.isArray(data.done) ? data.done : [],
+        pending: Array.isArray(data.pending) ? data.pending : [],
         lastHash: typeof data.lastHash === 'string' ? data.lastHash : 'genesis',
       };
     } catch (err) {
@@ -25,6 +27,7 @@ export class Checkpoint {
         this.state = {
           step: 0,
           done: [],
+          pending: [],
           lastHash: 'genesis',
         };
       } else {
@@ -48,6 +51,20 @@ export class Checkpoint {
 
   isDone(key) {
     return this.state.done.includes(key);
+  }
+
+  markPending(key) {
+    if (!this.state.pending.includes(key)) {
+      this.state.pending.push(key);
+    }
+  }
+
+  isPending(key) {
+    return this.state.pending.includes(key);
+  }
+
+  clearPending(key) {
+    this.state.pending = this.state.pending.filter((k) => k !== key);
   }
 
   nextStep() {

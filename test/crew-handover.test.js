@@ -186,3 +186,46 @@ test("runCrew default fixer applies the safe repair and reports fixed", async ()
     await rm(dir, { recursive: true, force: true });
   }
 });
+
+test("pull plug mid-repair: restart resumes pending, no duplicate effect, chain intact", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "crew-pullplug-"));
+  try {
+    const inventoryPath = join(dir, "inventory.json");
+    const statePath = join(dir, "state.json");
+    const logPath = join(dir, "run.log");
+    await writeFile(inventoryPath, JSON.stringify(SAMPLE_INVENTORY, null, 2), "utf8");
+
+    const effects = [];
+    const crashingFixer = async (finding) => {
+      effects.push(finding.id);
+      throw new Error("simulated power pull mid-repair");
+    };
+    await assert.rejects(
+      runCrew({ inventoryPath, statePath, logPath, now: SAMPLE_NOW, fixer: crashingFixer }),
+      /power pull/,
+    );
+
+    const idempotentFixer = async (finding) => {
+      if (!effects.includes(finding.id)) effects.push(finding.id);
+      return { status: "fixed", detail: "already repaired" };
+    };
+    const report = await runCrew({
+      inventoryPath,
+      statePath,
+      logPath,
+      now: SAMPLE_NOW,
+      fixer: idempotentFixer,
+    });
+
+    assert.match(report.markdown, /resumed after restart/);
+    assert.match(report.markdown, /no duplicate effect/);
+    const entries = parseAndVerifyLogChain(await readFile(logPath, "utf8"));
+    const starts = entries.filter((e) => e.event === "fixer.start");
+    assert.ok(starts.some((e) => e.resumed === true));
+    const state = JSON.parse(await readFile(statePath, "utf8"));
+    assert.equal(state.pending.length, 0);
+    assert.equal(state.done.length, 2);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});

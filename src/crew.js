@@ -72,6 +72,9 @@ export async function runCrew({
     checkpoint.nextStep();
     const entry = checkpoint.appendLog({ role, event, ...fields });
     await appendFile(logPath, `${JSON.stringify(entry)}\n`, "utf8");
+    // Persist after every log line so a pulled plug never loses the
+    // hash chain head or a finished step.
+    await checkpoint.save();
   }
 
   // Watcher -> Triager
@@ -101,7 +104,16 @@ export async function runCrew({
       continue;
     }
 
-    // Triager -> Fixer
+    // Triager -> Fixer. Record intent before the impactful step: if the
+    // plug is pulled mid-repair, the restart sees the pending key and
+    // re-checks the idempotent repair instead of repeating its effect.
+    const resumed = checkpoint.isPending(finding.idempotencyKey);
+    checkpoint.markPending(finding.idempotencyKey);
+    await record("Fixer", "fixer.start", {
+      findingId: finding.id,
+      idempotencyKey: finding.idempotencyKey,
+      resumed,
+    });
     const result = await runFixer(fixer, finding);
     await record("Fixer", "fixer.result", {
       findingId: finding.id,
@@ -117,6 +129,12 @@ export async function runCrew({
 
     if (result.status === "fixed") {
       checkpoint.markDone(finding.idempotencyKey);
+      checkpoint.clearPending(finding.idempotencyKey);
+      if (resumed) {
+        skipped.push(
+          `${finding.id}: resumed after restart, repair re-checked idempotently, no duplicate effect`,
+        );
+      }
     }
     await checkpoint.save();
   }
