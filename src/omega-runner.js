@@ -84,6 +84,8 @@ function runOmegaCycle(omegaBin, cycle) {
 if (process.argv[1]?.endsWith("omega-runner.js")) {
   const cycles = Number(process.env.CREW_CYCLES ?? 1);
   const intervalMs = Number(process.env.CREW_INTERVAL_MS ?? 0);
-  const { finalHash } = await runOmegaCrew({ cycles, intervalMs });
+  const statePath = process.env.CREW_STATE ?? "runs/omega-state.json";
+  const logPath = process.env.CREW_LOG ?? "runs/omega.log";
+  const { finalHash } = await runOmegaCrew({ cycles, intervalMs, statePath, logPath });
   console.log(`Omega crew run done. Final log hash: ${finalHash}`);
 }

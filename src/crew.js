@@ -1,13 +1,34 @@
-import { appendFile, mkdir } from "node:fs/promises";
+import { appendFile, mkdir, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { loadInventory } from "./inventory.js";
 import { checkSchedules } from "./watcher.js";
 import { triage } from "./triager.js";
+import { applySafeRepair } from "./fixer.js";
 import { morningReport } from "./reporter.js";
 import { Checkpoint } from "./checkpoint.js";
 
-async function defaultFixer() {
-  return { status: "held", detail: "queued for Tirion worker" };
+const REPAIRED_INVENTORY_PATH = "runs/inventory.repaired.json";
+const DEFAULT_INVENTORY_PATH = "sample/inventory.json";
+
+async function loadBaseInventory() {
+  try {
+    return await loadInventory(REPAIRED_INVENTORY_PATH);
+  } catch (err) {
+    if (err && err.code === "ENOENT") {
+      return loadInventory(DEFAULT_INVENTORY_PATH);
+    }
+    throw err;
+  }
+}
+
+async function defaultFixer(finding) {
+  const base = await loadBaseInventory();
+  const { inventory: repaired, detail } = applySafeRepair(base, finding);
+  await mkdir(dirname(REPAIRED_INVENTORY_PATH), { recursive: true });
+  const tmpPath = `${REPAIRED_INVENTORY_PATH}.tmp`;
+  await writeFile(tmpPath, JSON.stringify(repaired, null, 2), "utf8");
+  await rename(tmpPath, REPAIRED_INVENTORY_PATH);
+  return { status: "fixed", detail };
 }
 
 async function runWatcher(inventoryPath, now) {
@@ -23,6 +44,8 @@ function runTriager(finding) {
 async function runFixer(fixer, finding) {
   return fixer({
     id: finding.id,
+    scheduleId: finding.scheduleId,
+    kind: finding.kind,
     evidence: finding.evidence,
     idempotencyKey: finding.idempotencyKey,
   });

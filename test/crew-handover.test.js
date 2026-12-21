@@ -158,7 +158,7 @@ test("runCrew hands over repair findings, logs hash chain, and resumes without r
   }
 });
 
-test("runCrew default fixer holds repair findings as queued for Tirion worker", async () => {
+test("runCrew default fixer applies the safe repair and reports fixed", async () => {
   const dir = await mkdtemp(join(tmpdir(), "crew-default-fixer-"));
   try {
     const inventoryPath = join(dir, "inventory.json");
@@ -173,14 +173,14 @@ test("runCrew default fixer holds repair findings as queued for Tirion worker", 
       now: SAMPLE_NOW,
     });
 
-    assert.match(report.markdown, /repair queued for Tirion worker/);
+    assert.match(report.markdown, /## Fixed/);
+    assert.match(report.markdown, /comp-promo-2026:zombie/);
     assert.match(report.markdown, /Summary hash: [0-9a-f]{64}/);
     const entries = parseAndVerifyLogChain(await readFile(logPath, "utf8"));
     const fixerEntries = entries.filter((e) => e.event === "fixer.result");
     assert.equal(fixerEntries.length, 2);
     for (const entry of fixerEntries) {
-      assert.equal(entry.status, "held");
-      assert.equal(entry.detail, "queued for Tirion worker");
+      assert.equal(entry.status, "fixed");
     }
   } finally {
     await rm(dir, { recursive: true, force: true });
