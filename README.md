@@ -28,7 +28,7 @@ npm start
 
 ## Evidence status
 
-Repair loop proven 21 Dec 2026: Tirion wrote the safe fixer on a branch, 29 tests passed, the SonarQube quality gate on pull request #1 was green, then it merged. Pull-plug rehearsal the same day killed the crew mid-repair; the restart resumed from the pending checkpoint with no duplicate effect and an intact hash chain. Detail in `runs/repair-loop-2026-12-21.md`. The six hour unattended run log will live in `runs/` with hash-chained entries. Until that log exists, no long-run claim is made here.
+Repair loop proven 21 Dec 2026: Tirion wrote the safe fixer on a branch, 29 tests passed, the SonarQube quality gate on pull request #1 was green, then it merged. Pull-plug rehearsal the same day killed the crew mid-repair; the restart resumed from the pending checkpoint with no duplicate effect and an intact hash chain. Detail in `runs/repair-loop-2026-12-21.md`. Overnight run, disclosed honestly: on 22 to 23 Dec 2026 the crew completed 16 of 25 Omega cycles across 3 watchdog restarts, then the runner died silently at 03:08 WITA. The hash chain stayed intact and no repair was duplicated after any restart. We do not claim a full six hour unattended run. The real logs are `runs/night-2026-12-21-omega.log` (Monday, 2 cycles, runner died) and `runs/night-2026-12-22-omega.log` (Tuesday, 16 of 25 cycles), committed exactly as written.
 
 ## Tools
 

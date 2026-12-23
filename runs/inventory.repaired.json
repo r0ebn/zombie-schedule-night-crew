@@ -1,0 +1,54 @@
+{
+  "schedules": [
+    {
+      "id": "comp-promo-2026",
+      "name": "Winter Competition Schedule",
+      "enabled": false,
+      "owner": "growth-team",
+      "cron": "0 9 * * *",
+      "endDate": "2026-12-18",
+      "heartbeatAt": "2026-12-19",
+      "stopBoundDays": 30
+    },
+    {
+      "id": "orphan-report-sync",
+      "name": "Orphan Report Sync",
+      "enabled": true,
+      "owner": null,
+      "cron": "0 6 * * 1",
+      "endDate": "2027-06-01",
+      "heartbeatAt": "2026-12-19",
+      "stopBoundDays": 60
+    },
+    {
+      "id": "unbounded-cleanup",
+      "name": "Unbounded Cleanup Job",
+      "enabled": true,
+      "owner": "platform-team",
+      "cron": "0 3 * * *",
+      "endDate": "2027-06-01",
+      "heartbeatAt": "2026-12-19",
+      "stopBoundDays": 30
+    },
+    {
+      "id": "stale-billing-export",
+      "name": "Billing Export Job",
+      "enabled": true,
+      "owner": "finance-team",
+      "cron": "0 */6 * * *",
+      "endDate": "2027-06-01",
+      "heartbeatAt": "2026-12-10",
+      "stopBoundDays": 90
+    },
+    {
+      "id": "healthy-metrics-rollup",
+      "name": "Daily Metrics Rollup",
+      "enabled": true,
+      "owner": "team",
+      "cron": "0 1 * * *",
+      "endDate": "2027-06-01",
+      "heartbeatAt": "2026-12-19",
+      "stopBoundDays": 90
+    }
+  ]
+}
